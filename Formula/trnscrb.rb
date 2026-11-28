@@ -1,8 +1,8 @@
 class Trnscrb < Formula
   desc "Offline meeting transcription for macOS that auto-detects your meetings"
   homepage "https://github.com/artback/trnscrb"
-  url "https://github.com/artback/trnscrb/archive/refs/tags/v0.74.2.tar.gz"
-  sha256 "72da5f965c5e129a2be60ffe4c86080c5f2cbfacbcb603707251428d6c4aa47a"
+  url "https://github.com/artback/trnscrb/archive/refs/tags/v0.74.3.tar.gz"
+  sha256 "64d3ac4d78966640194aaf4c7931aef5baa8a18bd853ff8c214833b0b54041c2"
   license "MIT"
   head "https://github.com/artback/trnscrb.git", branch: "main"
 
