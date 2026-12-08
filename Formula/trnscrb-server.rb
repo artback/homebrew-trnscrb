@@ -190,7 +190,8 @@ class TrnscrbServer < Formula
                    .flatten
       end
       closure = []
-      queue = [(swift_dir / ".build/release/trnscrb-server").to_s]
+      built = swift_dir / ".build/release/trnscrb-server"
+      queue = [built.to_s]
       until queue.empty?
         path = queue.shift
         next if closure.include?(path)
@@ -200,6 +201,9 @@ class TrnscrbServer < Formula
           queue << hit if hit
         end
       end
+      $stderr.puts "DEBUG trim: available=#{available.size} closure=#{closure.size} " \
+                   "needed0=#{needed.call(built.to_s).first(3).inspect} " \
+                   "readelf=#{readelf} avail0=#{available.first.to_s}"
       swift_lib_dir = lib_dir / "swift"
       swift_lib_dir.mkpath
       swift_lib_dir.install(*closure & available)
