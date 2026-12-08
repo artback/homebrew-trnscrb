@@ -66,11 +66,14 @@ class TrnscrbServer < Formula
     FileUtils.ln_s(ct2_main, link_dir / "libctranslate2-f05ccfd2.so")
 
     # ── Build ────────────────────────────────────────────────────────
+    # Absolute paths: the resource `stage` blocks above change the cwd,
+    # so relative paths are not reliable here.
     ENV["TRNSCRB_CT2_LIB_DIR"] = link_dir.to_s
-    Dir.chdir("swift") do
+    swift_dir = buildpath / "swift"
+    Dir.chdir(swift_dir) do
       system "swift", "build", "-c", "release", "--product", "trnscrb-server"
     end
-    bin.install "swift/.build/release/trnscrb-server"
+    bin.install swift_dir / ".build/release/trnscrb-server"
 
     # ── Install the CT2 runtime next to the binary ───────────────────
     # (the manylinux wheel also carries the libgomp the CT2 lib needs)
