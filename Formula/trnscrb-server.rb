@@ -204,6 +204,11 @@ class TrnscrbServer < Formula
       $stderr.puts "DEBUG trim: available=#{available.size} closure=#{closure.size} " \
                    "needed0=#{needed.call(built.to_s).first(3).inspect} " \
                    "readelf=#{readelf} avail0=#{available.first.to_s}"
+      $stderr.puts "DEBUG trim2: exists=#{File.exist?(built.to_s)} exec=#{File.executable?(readelf.to_s)} " \
+                   "raw=#{`#{readelf} -d #{built.to_s}`.lines.first(2).map { |l| l.strip[0, 60] }.inspect}"
+      ok = system(readelf.to_s, "-d", built.to_s, out: "/tmp/opencode/trim-noshell.out",
+                  err: "/tmp/opencode/trim-noshell.err")
+      $stderr.puts "DEBUG trim3: no-shell system=#{ok.inspect}"
       swift_lib_dir = lib_dir / "swift"
       swift_lib_dir.mkpath
       swift_lib_dir.install(*closure & available)
