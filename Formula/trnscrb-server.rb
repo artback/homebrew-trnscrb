@@ -6,6 +6,10 @@ class TrnscrbServer < Formula
   license "MIT"
   head "https://github.com/artback/trnscrb.git", branch: "main"
 
+  bottle do
+    sha256 cellar: :any_skip_relocation, x86_64_linux: "06e0d633a6e71fbecb18c3b587677cbd6413708e1c14c8636aace3065121237b"
+  end
+
   depends_on "unzip" => :build
   on_linux do
     # The toolchain's `swift` driver links against libncurses at load time.
