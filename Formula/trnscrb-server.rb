@@ -103,10 +103,12 @@ class TrnscrbServer < Formula
 
     # The linker looks for libctranslate2-f05ccfd2.so (the auditwheel
     # name from the wheel); hand it a dir containing exactly that.
+    # Linux wheels carry the renamed .so under ctranslate2.libs/; the
+    # macOS wheel bundles its dylib under ctranslate2/.dylibs/.
     link_dir = buildpath / "ct2-link"
     link_dir.mkpath
-    ct2_main = whl_root.glob("ctranslate2.libs/lib*")
-                       .find { |l| l.basename.to_s.start_with?("libctranslate2") }
+    ct2_main = whl_root.glob("ctranslate2.libs/libctranslate2*").first ||
+               whl_root.glob("ctranslate2/.dylibs/libctranslate2*").first
     raise "ctranslate2 library not found in wheel" if ct2_main.nil?
     FileUtils.ln_s(ct2_main, link_dir / "libctranslate2-f05ccfd2.so")
 
@@ -190,8 +192,9 @@ class TrnscrbServer < Formula
                    .flatten
       end
       closure = []
-      built = swift_dir / ".build/release/trnscrb-server"
-      queue = [built.to_s]
+      # brew's install moves (FileUtils.mv) the built binary into the keg,
+      # so seed the closure from the installed copy.
+      queue = [(bin / "trnscrb-server").to_s]
       until queue.empty?
         path = queue.shift
         next if closure.include?(path)
@@ -201,14 +204,6 @@ class TrnscrbServer < Formula
           queue << hit if hit
         end
       end
-      $stderr.puts "DEBUG trim: available=#{available.size} closure=#{closure.size} " \
-                   "needed0=#{needed.call(built.to_s).first(3).inspect} " \
-                   "readelf=#{readelf} avail0=#{available.first.to_s}"
-      $stderr.puts "DEBUG trim2: exists=#{File.exist?(built.to_s)} exec=#{File.executable?(readelf.to_s)} " \
-                   "raw=#{`#{readelf} -d #{built.to_s}`.lines.first(2).map { |l| l.strip[0, 60] }.inspect}"
-      ok = system(readelf.to_s, "-d", built.to_s, out: "/tmp/opencode/trim-noshell.out",
-                  err: "/tmp/opencode/trim-noshell.err")
-      $stderr.puts "DEBUG trim3: no-shell system=#{ok.inspect}"
       swift_lib_dir = lib_dir / "swift"
       swift_lib_dir.mkpath
       swift_lib_dir.install(*closure & available)
