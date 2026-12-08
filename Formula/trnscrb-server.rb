@@ -38,21 +38,22 @@ class TrnscrbServer < Formula
 
   def install
     # ── Swift toolchain: Xcode CLT on macOS, bundled tarball on Linux ─
-    build_env = ENV.to_hash
     if OS.linux?
       tc = nil
-      stage "swift-toolchain" do
+      resource("swift-toolchain").stage do
         tc = Pathname(Dir.pwd) / "swift-6.0.3-RELEASE-debian12"
       end
-      build_env["PATH"] = "#{tc}/usr/bin:#{build_env["PATH"]}"
+      ENV["PATH"] = "#{tc}/usr/bin:#{ENV["PATH"]}"
     end
 
-    # ── Extract the CT2 runtime from the wheel ──────────────────────
+    # ── Extract the CT2 runtime from the wheel (a zip — no Python) ──
     whl_root = buildpath / "wheel"
     whl_root.mkpath
-    whl = resource("ctranslate2").staged_path
-    whl = whl.glob("*.whl").first if whl.directory?
-    system "unzip", "-q", "-o", whl.to_s, "-d", whl_root.to_s
+    resource("ctranslate2").stage do
+      whl = Pathname(Dir.pwd).glob("*.whl").first
+      raise "ctranslate2 wheel not found in staged resource" if whl.nil?
+      system "unzip", "-q", "-o", whl.to_s, "-d", whl_root.to_s
+    end
 
     # The linker looks for libctranslate2-f05ccfd2.so (the auditwheel
     # name from the wheel); hand it a dir containing exactly that.
@@ -64,9 +65,9 @@ class TrnscrbServer < Formula
     (link_dir / "libctranslate2-f05ccfd2.so").ln_s(ct2_main)
 
     # ── Build ────────────────────────────────────────────────────────
-    build_env["TRNSCRB_CT2_LIB_DIR"] = link_dir.to_s
-    cd "swift" do
-      system build_env, "swift", "build", "-c", "release", "--product", "trnscrb-server"
+    ENV["TRNSCRB_CT2_LIB_DIR"] = link_dir.to_s
+    Dir.chdir("swift") do
+      system "swift", "build", "-c", "release", "--product", "trnscrb-server"
     end
     bin.install "swift/.build/release/trnscrb-server"
 
@@ -74,9 +75,15 @@ class TrnscrbServer < Formula
     # (the manylinux wheel also carries the libgomp the CT2 lib needs)
     lib_dir = lib / "trnscrb"
     lib_dir.mkpath
-    whl_root.glob("ctranslate2.libs/*").each do |f|
-      next unless f.file?
-      (lib_dir / f.basename).install
+    ct2_files = whl_root.glob("ctranslate2.libs/*").select(&:file?)
+    if OS.linux?
+      lib_dir.install(*ct2_files)
+    else
+      # The app's binary is rewritten to @rpath/libctranslate2.dylib,
+      # so install the CT2 dylib under that exact name.
+      others = ct2_files.reject { |f| f == ct2_main }
+      lib_dir.install(*others)
+      lib_dir.install(ct2_main => "libctranslate2.dylib")
     end
 
     # ── Make the runtime resolvable from the installed binary ────────
@@ -91,10 +98,11 @@ class TrnscrbServer < Formula
       deps = shell_output("otool -L #{binary}").lines.map(&:strip).drop(1)
       ct2_dep = deps.find { |d| d.include?("ctranslate2") }
       if ct2_dep
-        system "install_name_tool", "-change", ct2_dep, "@rpath/libctranslate2.dylib", binary.to_s
-        (lib_dir / "libctranslate2.dylib").cp(ct2_main)
+        system "install_name_tool", "-change", ct2_dep,
+               "@rpath/libctranslate2.dylib", binary.to_s
       end
-      system "install_name_tool", "-add_rpath", "@executable_path/../lib/trnscrb", binary.to_s
+      system "install_name_tool", "-add_rpath",
+             "@executable_path/../lib/trnscrb", binary.to_s
     end
   end
 
