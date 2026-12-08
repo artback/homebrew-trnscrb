@@ -47,7 +47,7 @@ class Trnscrb < Formula
     ct2_main = lib_dir.glob("ctranslate2.libs/lib*")
                        .find { |l| l.basename.to_s.start_with?("libctranslate2") }
     raise "ctranslate2 library not found in wheel" if ct2_main.nil?
-    (link_dir / "libctranslate2-f05ccfd2.so").ln_s(ct2_main)
+    File.lnk(ct2_main, link_dir / "libctranslate2-f05ccfd2.so")
 
     ENV["TRNSCRB_CT2_LIB_DIR"] = link_dir.to_s
     ENV["TRNSCRB_RUNTIME_LIBS"] = lib_dir.to_s
