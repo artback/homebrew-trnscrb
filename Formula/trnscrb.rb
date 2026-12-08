@@ -33,9 +33,11 @@ class Trnscrb < Formula
     lib_dir = buildpath / "runtime-libs"
     lib_dir.mkpath
     %w[ctranslate2 onnxruntime].each do |name|
-      whl = resource(name).staged_path
-      whl = whl.glob("*.whl").first if whl.directory?
-      system "unzip", "-q", "-o", whl.to_s, "-d", lib_dir.to_s
+      resource(name).stage do
+        whl = Pathname(Dir.pwd).glob("*.whl").first
+        raise "#{name} wheel not found in staged resource" if whl.nil?
+        system "unzip", "-q", "-o", whl.to_s, "-d", lib_dir.to_s
+      end
     end
 
     # The linker looks for libctranslate2-f05ccfd2.so (the auditwheel
@@ -47,14 +49,13 @@ class Trnscrb < Formula
     raise "ctranslate2 library not found in wheel" if ct2_main.nil?
     (link_dir / "libctranslate2-f05ccfd2.so").ln_s(ct2_main)
 
-    env = ENV.to_hash
-    env["TRNSCRB_CT2_LIB_DIR"] = link_dir.to_s
-    env["TRNSCRB_RUNTIME_LIBS"] = lib_dir.to_s
+    ENV["TRNSCRB_CT2_LIB_DIR"] = link_dir.to_s
+    ENV["TRNSCRB_RUNTIME_LIBS"] = lib_dir.to_s
     # build-app.sh: swift build, .app bundle, dylib bundling,
     # install-name rewrites, ad-hoc codesign.
-    system env, "zsh", "swift/build-app.sh"
+    system "zsh", "swift/build-app.sh"
 
-    cp_r "swift/build/Trnscrb.app", prefix
+    system "cp", "-R", "swift/build/Trnscrb.app", prefix.to_s
     bin.write "exec open #{(prefix / "Trnscrb.app").to_s}\n"
   end
 
