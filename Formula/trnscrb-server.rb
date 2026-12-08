@@ -7,6 +7,7 @@ class TrnscrbServer < Formula
   head "https://github.com/artback/trnscrb.git", branch: "main"
 
   bottle do
+    root_url "https://github.com/artback/trnscrb/releases/download/v0.9.2"
     sha256 cellar: :any_skip_relocation, x86_64_linux: "06e0d633a6e71fbecb18c3b587677cbd6413708e1c14c8636aace3065121237b"
   end
 
