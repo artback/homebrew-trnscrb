@@ -54,9 +54,11 @@ class Trnscrb < Formula
     ENV["TRNSCRB_RUNTIME_LIBS"] = lib_dir.to_s
     # build-app.sh: swift build, .app bundle, dylib bundling,
     # install-name rewrites, ad-hoc codesign.
-    system "zsh", "swift/build-app.sh"
+    # Absolute paths: the resource `stage` blocks above change the cwd.
+    swift_dir = buildpath / "swift"
+    system "zsh", (swift_dir / "build-app.sh").to_s
 
-    system "cp", "-R", "swift/build/Trnscrb.app", prefix.to_s
+    system "cp", "-R", (swift_dir / "build/Trnscrb.app").to_s, prefix.to_s
     bin.write "exec open #{(prefix / "Trnscrb.app").to_s}\n"
   end
 
