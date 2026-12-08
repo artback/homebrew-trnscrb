@@ -62,7 +62,8 @@ class TrnscrbServer < Formula
     ct2_main = whl_root.glob("ctranslate2.libs/lib*")
                        .find { |l| l.basename.to_s.start_with?("libctranslate2") }
     raise "ctranslate2 library not found in wheel" if ct2_main.nil?
-    File.lnk(ct2_main, link_dir / "libctranslate2-f05ccfd2.so")
+    require "fileutils"
+    FileUtils.ln_s(ct2_main, link_dir / "libctranslate2-f05ccfd2.so")
 
     # ── Build ────────────────────────────────────────────────────────
     ENV["TRNSCRB_CT2_LIB_DIR"] = link_dir.to_s
