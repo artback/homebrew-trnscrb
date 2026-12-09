@@ -9,6 +9,8 @@ class Trnscrb < Formula
   depends_on :macos
   depends_on "unzip" => :build
 
+  disable_sandbox # sandbox-exec sandbox_apply: Operation not permitted on CLT-only runners
+
   # CTranslate2 4.9.2 runtime, taken from the prebuilt binary wheel.
   # A wheel is just a zip — extracted with unzip, no Python involved.
   # The Swift binary links against the CT2 dylib bundled inside it.
