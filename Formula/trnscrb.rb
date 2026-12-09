@@ -1,8 +1,8 @@
 class Trnscrb < Formula
   desc "Local meeting transcription — Swift menu bar app with Whisper + ONNX"
   homepage "https://github.com/artback/trnscrb"
-  url "https://github.com/artback/trnscrb/archive/refs/tags/v0.9.2.tar.gz"
-  sha256 "5591fc6e7671446967a61a2d6b29ecc5b874bc09572c7e882ac07e1f0d75581b"
+  url "https://github.com/artback/trnscrb/archive/refs/tags/v0.9.3.tar.gz"
+  sha256 "39664b0ed69ba3b2a46d0a3151e405b908bd15700f1ce202e9a2852d515d9059"
   license "MIT"
   head "https://github.com/artback/trnscrb.git", branch: "main"
 
