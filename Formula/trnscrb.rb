@@ -9,8 +9,6 @@ class Trnscrb < Formula
   depends_on :macos
   depends_on "unzip" => :build
 
-  disable_sandbox # sandbox-exec sandbox_apply: Operation not permitted on CLT-only runners
-
   # CTranslate2 4.9.2 runtime, taken from the prebuilt binary wheel.
   # A wheel is just a zip — extracted with unzip, no Python involved.
   # The Swift binary links against the CT2 dylib bundled inside it.
@@ -28,6 +26,9 @@ class Trnscrb < Formula
   end
 
   def install
+    # Sandbox `sandbox_apply` fails on CLT-only macOS (no Xcode).
+    ENV.no_sandbox!
+
     # Swift toolchain: the Xcode Command Line Tools (install with
     # `xcode-select --install` if `swift` is missing).
     #
