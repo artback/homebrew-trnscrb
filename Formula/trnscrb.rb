@@ -27,7 +27,8 @@ class Trnscrb < Formula
 
   def install
     # Sandbox `sandbox_apply` fails on CLT-only macOS (no Xcode).
-    ENV.no_sandbox!
+    # ENV.no_sandbox! not available in Homebrew 7 — use the env var instead.
+    ENV["HOMEBREW_NO_SANDBOX"] = "1"
 
     # Swift toolchain: the Xcode Command Line Tools (install with
     # `xcode-select --install` if `swift` is missing).
