@@ -61,7 +61,15 @@ class Trnscrb < Formula
     system "zsh", (swift_dir / "build-app.sh").to_s
 
     system "cp", "-R", (swift_dir / "build/Trnscrb.app").to_s, prefix.to_s
-    bin.write "exec open #{(prefix / "Trnscrb.app").to_s}\n"
+
+    # CLI wrapper — `bin.write` expects a file path (symlinks it into bin/).
+    wrapper = buildpath / "trnscrb.sh"
+    wrapper.write <<~SH
+      #!/bin/sh
+      open "#{prefix}/Trnscrb.app"
+    SH
+    wrapper.chmod(0o755)
+    bin.write wrapper
   end
 
   def caveats
