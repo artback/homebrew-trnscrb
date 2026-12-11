@@ -1,8 +1,8 @@
 class Trnscrb < Formula
   desc "Local meeting transcription — Swift menu bar app with Whisper + ONNX"
   homepage "https://github.com/artback/trnscrb"
-  url "https://github.com/artback/trnscrb/archive/refs/tags/v0.9.7.tar.gz"
-  sha256 "58f99426f86c81a0a09296b80f2f7b7bcced3fc2983325985a6eb4e68c0145e0"
+  url "https://github.com/artback/trnscrb/archive/refs/tags/v0.9.8.tar.gz"
+  sha256 "591bec8612d370bb187b5b9e70decc4a76c7110f530eabc3b1c588a412ea8ffe"
   license "MIT"
   head "https://github.com/artback/trnscrb.git", branch: "main"
 
@@ -62,14 +62,14 @@ class Trnscrb < Formula
 
     system "cp", "-R", (swift_dir / "build/Trnscrb.app").to_s, prefix.to_s
 
-    # CLI wrapper — `bin.write` expects a file path (symlinks it into bin/).
-    wrapper = buildpath / "trnscrb.sh"
+    # CLI wrapper — write to Cellar, then symlink `trnscrb` → wrapper.
+    wrapper = prefix / "bin/_trnscrb"
     wrapper.write <<~SH
       #!/bin/sh
       open "#{prefix}/Trnscrb.app"
     SH
     wrapper.chmod(0o755)
-    bin.write wrapper
+    system "ln", "-sf", wrapper.to_s, prefix / "bin/trnscrb"
   end
 
   def caveats
