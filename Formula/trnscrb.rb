@@ -61,12 +61,11 @@ class Trnscrb < Formula
     ENV["HOMEBREW_NO_SANDBOX"] = "1"
 
     # CLI binary (trnscrb).
-    system "swift", "build", "-c", "release", "--product", "trnscrb",
-           "--disable-sandbox", chdir: swift_dir
+    Dir.chdir(swift_dir) do
+      system "swift", "build", "-c", "release", "--product", "trnscrb", "--disable-sandbox"
+      system "zsh", (swift_dir / "build-app.sh").to_s
+    end
     bin.install swift_dir / ".build" / "release" / "trnscrb"
-
-    # Menu-bar app bundle.
-    system "zsh", (swift_dir / "build-app.sh").to_s, chdir: swift_dir
     prefix.install (swift_dir / "build" / "Trnscrb.app") => "Trnscrb.app"
   end
 
