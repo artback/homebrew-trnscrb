@@ -56,17 +56,18 @@ class Trnscrb < Formula
 
     swift_dir = buildpath / "swift"
 
-    # Build the CLI binary first (trnscrb)
-    system "swift", "build", "-c", "release", "--product", "trnscrb"
-    cp buildpath / "build" / "release" / "trnscrb", prefix / "bin" / "trnscrb"
+    # SwiftPM builds into swift/.build; the .app bundle comes out of
+    # swift/build/Trnscrb.app (build-app.sh bundles the CT2 + ONNX dylibs).
+    ENV["HOMEBREW_NO_SANDBOX"] = "1"
 
-    # Build and install the menu bar app (trnscrb-app)
-    # Rebuild with the wrapper to also produce the .app bundle.
-    system "zsh", (swift_dir / "build-app.sh").to_s
-    cp_r buildpath / "build" / "Trnscrb.app", prefix / "Trnscrb.app"
+    # CLI binary (trnscrb).
+    system "swift", "build", "-c", "release", "--product", "trnscrb",
+           "--disable-sandbox", chdir: swift_dir
+    bin.install swift_dir / ".build" / "release" / "trnscrb"
 
-    # Also install trnscrb-app for those who want the menu bar app directly.
-    cp_r prefix / "Trnscrb.app", prefix / "trnscrb-app.app"
+    # Menu-bar app bundle.
+    system "zsh", (swift_dir / "build-app.sh").to_s, chdir: swift_dir
+    prefix.install (swift_dir / "build" / "Trnscrb.app") => "Trnscrb.app"
   end
 
   def caveats
