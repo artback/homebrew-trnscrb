@@ -65,7 +65,22 @@ class Trnscrb < Formula
       system "swift", "build", "-c", "release", "--product", "trnscrb", "--disable-sandbox"
       system "zsh", (swift_dir / "build-app.sh").to_s
     end
-    bin.install swift_dir / ".build" / "release" / "trnscrb"
+    cli = swift_dir / ".build" / "release" / "trnscrb"
+
+    # The ctranslate2 wheel's dylib carries an absolute install name
+    # (/DLC/ctranslate2/...), so the freshly linked CLI records a path that
+    # does not exist here. Repoint it at the keg-local copy.
+    (prefix / "lib").mkpath
+    cp ct2_main.realpath, prefix / "lib" / "libctranslate2.dylib"
+    dep = Utils.safe_popen_read("otool", "-L", cli.to_s).lines
+      .map(&:strip).find { |line| line.include?("libctranslate2") }
+      &.split(" ")&.first
+    if dep
+      system "install_name_tool", "-change", dep,
+             "@executable_path/../lib/libctranslate2.dylib", cli.to_s
+    end
+
+    bin.install cli
     prefix.install (swift_dir / "build" / "Trnscrb.app") => "Trnscrb.app"
   end
 
