@@ -60,9 +60,10 @@ class Trnscrb < Formula
     # swift/build/Trnscrb.app (build-app.sh bundles the CT2 + ONNX dylibs).
     ENV["HOMEBREW_NO_SANDBOX"] = "1"
 
-    # CLI binary (trnscrb).
+    # CLI + HTTP server binaries.
     Dir.chdir(swift_dir) do
       system "swift", "build", "-c", "release", "--product", "trnscrb", "--disable-sandbox"
+      system "swift", "build", "-c", "release", "--product", "trnscrb-server", "--disable-sandbox"
       system "zsh", (swift_dir / "build-app.sh").to_s
     end
     cli = swift_dir / ".build" / "release" / "trnscrb"
@@ -81,6 +82,7 @@ class Trnscrb < Formula
     end
 
     bin.install cli
+    bin.install swift_dir / ".build" / "release" / "trnscrb-server"
     prefix.install (swift_dir / "build" / "Trnscrb.app") => "Trnscrb.app"
   end
 
