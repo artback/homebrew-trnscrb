@@ -1,13 +1,17 @@
 class Trnscrb < Formula
-  desc "Local meeting transcription — Swift menu bar app with Whisper + ONNX"
+  desc "Local meeting transcription — Swift CLI + menu bar app with Whisper + ONNX"
   homepage "https://github.com/artback/trnscrb"
-  url "https://github.com/artback/trnscrb/archive/refs/tags/v0.9.8.tar.gz"
-  sha256 "591bec8612d370bb187b5b9e70decc4a76c7110f530eabc3b1c588a412ea8ffe"
+  url "https://github.com/artback/trnscrb/archive/refs/tags/v0.9.9.tar.gz"
+  sha256 "21973cab1458a7cf3fbf0d297d392110003b6fd855a4b0a4c3a2da9189f62086"
   license "MIT"
   head "https://github.com/artback/trnscrb.git", branch: "main"
 
-  depends_on :macos
   depends_on "unzip" => :build
+  depends_on :macos
+  # The CLI resolves libonnxruntime via dlopen at run time (semantic search
+  # and diarization). The app bundle ships its own copy; the standalone
+  # CLI finds the Homebrew keg.
+  depends_on "onnxruntime"
 
   # CTranslate2 4.9.2 runtime, taken from the prebuilt binary wheel.
   # A wheel is just a zip — extracted with unzip, no Python involved.
@@ -26,9 +30,6 @@ class Trnscrb < Formula
   end
 
   def install
-    # Swift toolchain: the Xcode Command Line Tools (install with
-    # `xcode-select --install` if `swift` is missing).
-    #
     # Extract the runtimes from the wheels (zip files — no Python).
     lib_dir = buildpath / "runtime-libs"
     lib_dir.mkpath
@@ -36,40 +37,36 @@ class Trnscrb < Formula
       resource(name).stage do
         whl = Pathname(Dir.pwd).glob("*.whl").first
         raise "#{name} wheel not found in staged resource" if whl.nil?
+
         system "unzip", "-q", "-o", whl.to_s, "-d", lib_dir.to_s
       end
     end
 
-    # The linker looks for libctranslate2-f05ccfd2.so (the auditwheel
-    # name from the wheel); hand it a dir containing exactly that.
-    # Linux wheels carry the renamed .so under ctranslate2.libs/; the
-    # macOS wheel bundles its dylib under ctranslate2/.dylibs/.
+    # CTranslate2 linker setup.
     link_dir = buildpath / "ct2-link"
     link_dir.mkpath
     ct2_main = lib_dir.glob("ctranslate2.libs/libctranslate2*").first ||
                lib_dir.glob("ctranslate2/.dylibs/libctranslate2*").first
     raise "ctranslate2 library not found in wheel" if ct2_main.nil?
-    require "fileutils"
-    FileUtils.ln_s(ct2_main, link_dir / "libctranslate2-f05ccfd2.so")
+
+    ln_s(ct2_main, link_dir / "libctranslate2-f05ccfd2.so")
 
     ENV["TRNSCRB_CT2_LIB_DIR"] = link_dir.to_s
     ENV["TRNSCRB_RUNTIME_LIBS"] = lib_dir.to_s
-    # build-app.sh: swift build, .app bundle, dylib bundling,
-    # install-name rewrites, ad-hoc codesign.
-    # Absolute paths: the resource `stage` blocks above change the cwd.
+
     swift_dir = buildpath / "swift"
+
+    # Build the CLI binary first (trnscrb)
+    system "swift", "build", "-c", "release", "--product", "trnscrb"
+    cp buildpath / "build" / "release" / "trnscrb", prefix / "bin" / "trnscrb"
+
+    # Build and install the menu bar app (trnscrb-app)
+    # Rebuild with the wrapper to also produce the .app bundle.
     system "zsh", (swift_dir / "build-app.sh").to_s
+    cp_r buildpath / "build" / "Trnscrb.app", prefix / "Trnscrb.app"
 
-    system "cp", "-R", (swift_dir / "build/Trnscrb.app").to_s, prefix.to_s
-
-    # CLI wrapper — write to Cellar, then symlink `trnscrb` → wrapper.
-    wrapper = prefix / "bin/_trnscrb"
-    wrapper.write <<~SH
-      #!/bin/sh
-      open "#{prefix}/Trnscrb.app"
-    SH
-    wrapper.chmod(0o755)
-    system "ln", "-sf", wrapper.to_s, prefix / "bin/trnscrb"
+    # Also install trnscrb-app for those who want the menu bar app directly.
+    cp_r prefix / "Trnscrb.app", prefix / "trnscrb-app.app"
   end
 
   def caveats
@@ -83,17 +80,21 @@ class Trnscrb < Formula
         Accessibility           typing dictation into your text box
         Automation              detecting a meeting tab in a browser
 
-      After install:
-        open #{prefix}/Trnscrb.app
+      Commands:
+        trnscrb                CLI — list, search, transcribe, models, etc.
+        open #{prefix}/Trnscrb.app  menu bar app (GUI)
 
-      Whisper models go to ~/.config/trnscrb/models/whisper/
-      (see https://github.com/artback/trnscrb — swift/Scripts/models/setup.sh)
+      Semantic search (`trnscrb search -s`) needs the on-device embedding
+      model, generated once with:
+        python swift/Scripts/export_search_embed.py
+      Without it, search falls back to keyword matching.
     EOS
   end
 
   test do
-    binary = prefix / "Trnscrb.app" / "Contents" / "MacOS" / "Trnscrb"
-    assert_predicate binary, :executable?
-    assert_match "Mach-O", shell_output("file #{binary}")
+    # Verify CLI binary exists and runs.
+    assert_predicate prefix / "bin" / "trnscrb", :executable?
+    assert_match "trnscrb", shell_output("#{bin}/trnscrb --version 2>&1")
+    assert_predicate prefix / "Trnscrb.app", :directory?
   end
 end
