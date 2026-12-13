@@ -97,7 +97,12 @@ class Trnscrb < Formula
 
       Commands:
         trnscrb                CLI — list, search, transcribe, models, etc.
-        open #{prefix}/Trnscrb.app  menu bar app (GUI)
+
+      The menu-bar app lives inside the Homebrew prefix. To get it into
+      Launchpad/Spotlight (and to keep its privacy grants on a stable path),
+      copy it once:
+
+        cp -R #{prefix}/Trnscrb.app /Applications/
 
       Semantic search (`trnscrb search -s`) needs the on-device embedding
       model, generated once with:
