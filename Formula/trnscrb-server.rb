@@ -1,8 +1,8 @@
 class TrnscrbServer < Formula
   desc "Headless trnscrb transcription server — REST + MCP endpoints, no GUI"
   homepage "https://github.com/artback/trnscrb"
-  url "https://github.com/artback/trnscrb/archive/refs/tags/v0.9.2.tar.gz"
-  sha256 "5591fc6e7671446967a61a2d6b29ecc5b874bc09572c7e882ac07e1f0d75581b"
+  url "https://github.com/artback/trnscrb/archive/refs/tags/v0.9.14.tar.gz"
+  sha256 "a50d12e1a2e6a49ef87e083377e04d425e40479f1a03c90322488898b7303ee6"
   license "MIT"
   head "https://github.com/artback/trnscrb.git", branch: "main"
 
